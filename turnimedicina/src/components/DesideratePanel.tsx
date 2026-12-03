@@ -29,6 +29,11 @@ export function DesideratePanel({ medici, turniAll, onTurniMese, stato, onStato,
   avviso: (txt: string, tp?: string) => void;
 }) {
   const [anno, setAnno] = useState(annoIniziale);
+  // Testo del campo Anno (v0.3.75): mentre si scrive («2», «20», «202»…) il
+  // valore non è ancora un anno valido. Prima il campo, controllato sull'anno,
+  // rifiutava quei passaggi e tornava subito all'anno di prima: non si poteva
+  // cambiare scrivendo. Ora il testo è libero e l'anno cambia quando è valido.
+  const [annoTxt, setAnnoTxt] = useState(String(annoIniziale));
   const [mese, setMese] = useState(meseIniziale);
   const [incolla, setIncolla] = useState("");
   const [vediScript, setVediScript] = useState(false);
@@ -124,7 +129,9 @@ export function DesideratePanel({ medici, turniAll, onTurniMese, stato, onStato,
         <label><div style={LBL}>Mese</div>
           <select value={mese} onChange={e => { setMese(+e.target.value); setSaltati(null); }} style={INP}>{MESI.map((m, i) => <option key={i} value={i}>{m}</option>)}</select></label>
         <label><div style={LBL}>Anno</div>
-          <input type="number" value={anno} onChange={e => { const v = Math.round(+e.target.value); if (v >= 2000 && v <= 2100) { setAnno(v); setSaltati(null); } }} style={{ ...INP, width: "80px" }} /></label>
+          <input type="number" min={2000} max={2100} value={annoTxt} aria-label="Anno"
+            onChange={e => { setAnnoTxt(e.target.value); const v = Math.round(+e.target.value); if (e.target.value.trim() !== "" && v >= 2000 && v <= 2100 && v !== anno) { setAnno(v); setSaltati(null); } }}
+            onBlur={() => setAnnoTxt(String(anno))} style={{ ...INP, width: "80px" }} /></label>
         <div style={{ ...LBL, flex: 1, minWidth: "240px" }}>
           {dati ? <>Risposte importate il {new Date(dati.importato).toLocaleString("it-IT")}: <b>{risposte.length}</b> su {medici.length} medici.</> : <>Nessuna risposta importata per {meseTxt}.</>}
           {generato && <span style={{ color: "#be123c" }}> · Il mese è già generato: le desiderate entrano solo nei mesi nuovi.</span>}
