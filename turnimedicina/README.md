@@ -1,4 +1,12 @@
-# TurniMedicina 0.3.74
+# TurniMedicina 0.3.75
+
+## Novità 0.3.75 — Desiderate: l'anno si cambia scrivendolo
+
+Nella sezione Desiderate il campo **Anno** tornava subito all'anno di prima
+mentre lo si scriveva (a metà, «2» o «202», non è ancora un anno valido),
+quindi non si poteva cambiare. Ora si scrive liberamente: l'anno cambia appena
+è valido (dal 2000 al 2100) e, se si esce dal campo con un valore non valido,
+torna quello di prima. Le frecce funzionano come prima.
 
 ## Novità 0.3.74 — la notte dell'ultimo del mese prima di un festivo
 
