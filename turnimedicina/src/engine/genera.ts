@@ -5,7 +5,7 @@ import { cloneT, pulisciT, SPEC, isAmbT, ambIdDi, abilitatoAmb, abilitatoQualche
 import { ENG, scaduto, conDeadline, mkRng } from "./state";
 import { makeCtx } from "./ctx";
 import { faseCritici, faseAmbulatorio, faseWeekend, faseNotti, faseDiurni,
-         riequilibraWeekendLiberi, riparaBuchi, tappaBuchi, sistemaMdcAmb, completaML, validazioneGlobale, risolviCluster, type Blocco } from "./fasi";
+         riequilibraWeekendLiberi, riparaBuchi, tappaBuchi, sistemaMdcAmb, completaML, validazioneGlobale, risolviCluster, ordineAmb, type Blocco } from "./fasi";
 import { diagnosiCausale } from "./diagnosiCausale";
 import { tipoFestivo, N_TIPI_FEST, EQ_MESI, spostamentiEq } from "./storico";
 
@@ -252,9 +252,8 @@ export function riempimentoEmergenza(anno:number, mese:number, ndim:number, medi
     // solo fra gli abilitati a quell'ambulatorio.
     for(const sl of ambMancanti(g)){
       const fA = sl.cod==="A" ? "M" : "P";
-      const ambPool = mrMdc.filter(m=>abilitatoAmb(m,sl.amb) && !haQ(m.id,g) && canR(m,g,fA)
-                                     && !gt(m.id,g).some(s=>s.tipo===sl.cod))
-                            .sort((a,b)=>cnt(a.id)-cnt(b.id));
+      const ambPool = ordineAmb(c, mrMdc.filter(m=>abilitatoAmb(m,sl.amb) && !haQ(m.id,g) && canR(m,g,fA)
+                                     && !gt(m.id,g).some(s=>s.tipo===sl.cod)));
       if(ambPool.length) add(ambPool[0].id,g,sl.cod,false,sl.amb);
     }
     guard=0; while(cf(g,"N")<1        && guard++<15){ const p=ordina(cand(g,"N"),g,"N"); if(!p.length) break; add(p[0].id,g,"N"); }

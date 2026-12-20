@@ -15,7 +15,7 @@
 import type { Medico, TurniAll, TurniMese } from "./types";
 import { mkKey } from "./date";
 import { ENG, setPrevContext } from "./state";
-import { setStoricoFestivi, setStoricoEquita } from "./storico";
+import { setStoricoFestivi, setStoricoEquita, setStoricoAmb } from "./storico";
 import { getRegole } from "./regole";
 import { generaMigliorTentativo } from "./genera";
 import { meseGenerato } from "./festiviApp";
@@ -56,15 +56,16 @@ export function generaPrimoGennaio(anno: number, medici: Medico[], turniAll: Tur
   if (meseGenerato(base))
     return { gennaio: tutti[K] || {}, blocco: "Gennaio è già stato generato: il 1° gennaio resta com'è.", scoperti: [] };
   const R = getRegole();
-  const salva = { PREV: ENG.PREV, STORICO_FEST: ENG.STORICO_FEST, STORICO_EQ: ENG.STORICO_EQ };
+  const salva = { PREV: ENG.PREV, STORICO_FEST: ENG.STORICO_FEST, STORICO_EQ: ENG.STORICO_EQ, STORICO_AMB: ENG.STORICO_AMB };
   let gen: TurniMese;
   try {
     setPrevContext(tutti, anno + 1, 0);
     setStoricoFestivi(tutti, anno + 1, 0, medici, R.rotazioneFestiviMesi);
     setStoricoEquita(tutti, anno + 1, 0, medici, R.equitaNottiMesi, R.equitaWeekendMesi);
+    setStoricoAmb(tutti, anno + 1, 0, medici);
     gen = generaMigliorTentativo(anno + 1, 0, giorni, medici, base, ms).turni;
   } finally {
-    ENG.PREV = salva.PREV; ENG.STORICO_FEST = salva.STORICO_FEST; ENG.STORICO_EQ = salva.STORICO_EQ;
+    ENG.PREV = salva.PREV; ENG.STORICO_FEST = salva.STORICO_FEST; ENG.STORICO_EQ = salva.STORICO_EQ; ENG.STORICO_AMB = salva.STORICO_AMB;
   }
   const gennaio: TurniMese = {};
   for (const [id, gi] of Object.entries(base)) gennaio[id] = { ...gi };
