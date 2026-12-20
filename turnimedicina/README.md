@@ -1,4 +1,38 @@
-# TurniMedicina 0.3.75
+# TurniMedicina 0.3.76
+
+## Novità 0.3.76 — ambulatorio distribuito in modo equo, nel mese e fra i mesi
+
+**Nel mese.** Gli ambulatori del mese si assegnano tutti insieme, non più un
+giorno alla volta in ordine di data. Prima chi era libero solo nei primi
+giorni poteva restare a zero mentre un collega ne faceva due (per esempio un
+febbraio con 4 martedì e 4 abilitati: bastava dare il primo martedì a chi
+poteva fare solo quello). Ora, quando le date lo permettono, nessuno ha due
+ambulatori più di un collega che poteva farne uno. Lo stesso ordine (prima chi
+ne ha meno nel mese, poi chi ne ha fatti meno nei mesi scorsi) vale quando il
+motore sposta un ambulatorio per chiudere un buco o per non lasciare solo un
+decreto Calabria.
+
+**Fra i mesi.** Chi riceve l'ambulatorio lo decidono i mesi salvati (gli
+ultimi 12): chi ne ha fatti meno dei colleghi lo riceve per primo. Prima
+decideva un contatore che avanzava a ogni «Genera», anche rigenerando lo
+stesso mese, e chi saltava il proprio giro (ferie, notte il giorno prima) lo
+perdeva fino al giro dopo. Ora rigenerare non cambia chi tocca. Chi in un mese
+non era disponibile in nessun giorno d'ambulatorio non deve recuperare. Il
+contatore resta solo per decidere fra chi è pari.
+
+Contano tutti gli ambulatori (A e Ap, di ogni ambulatorio), anche quelli
+inseriti a mano.
+
+Misurato su 12 mesi di fila con squadre e ambulatori diversi:
+- con una generazione al mese, la differenza annua fra gli abilitati scende da
+  2,7 a 0,7 ambulatori (squadre entro 1: da 0 su 6 a 5 su 6);
+- con tre generazioni al mese, da 3,3 a 0,3 (squadre entro 1: da 0 su 6 a 6 su
+  6); prima un abilitato era rimasto 5 mesi di fila senza ambulatorio pur
+  essendo disponibile;
+- mesi con un abilitato a 2 o più ambulatori da un collega disponibile: da 7 su
+  144 a 0;
+- nessuna violazione, buchi e continuità del reparto nella variabilità normale
+  fra un'esecuzione e l'altra.
 
 ## Novità 0.3.75 — Desiderate: l'anno si cambia scrivendolo
 

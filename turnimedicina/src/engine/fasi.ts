@@ -350,7 +350,7 @@ export function riparaBuchi(ctx: Ctx, seed: number, limiteNodi = ENG.CLUSTER_NOD
           if(scaduto() || solves>=6) return false;
           if(i>=slotAuto.length){ solves++; return risolviCluster(ctx,cells,rng,limiteNodi) && accetta(); }
           const { g, sl } = slotAuto[i];
-          for(const m of ctx.byL(medici.filter(x=>ambAssegnabile(ctx,x,g,sl)))){
+          for(const m of ordineAmb(ctx, medici.filter(x=>ambAssegnabile(ctx,x,g,sl)))){
             const m1=mark();
             ctx.add(m.id,g,sl.cod,false,sl.amb);
             if(!ctx.haSlot(m.id,g,sl)){ rollback(m1); continue; }
@@ -420,7 +420,7 @@ export function completaML(ctx: Ctx): number {
 // finito, l'ambulatorio di un MDC rimasto solo passa a un altro abilitato che
 // può prenderlo (stesso predicato della fase). Restituisce quante ne sistema.
 export function sistemaMdcAmb(ctx: Ctx): number {
-  const { medici, giorniArr, gt, st, add, mdcOk, haSlot, mark, rollback, byL } = ctx;
+  const { medici, giorniArr, gt, st, add, mdcOk, haSlot, mark, rollback } = ctx;
   let fatti = 0;
   for(const m of medici){
     if(m.stato!=="MDC") continue;
@@ -433,7 +433,7 @@ export function sistemaMdcAmb(ctx: Ctx): number {
       st(m.id,g, gt(m.id,g).filter(x=>x!==s));
       let ok = false;
       // Un altro MDC resterebbe solo allo stesso modo: si cerca fra gli altri.
-      for(const x of byL(medici.filter(x=>x.id!==m.id && x.stato!=="MDC" && ambAssegnabile(ctx,x,g,sl)))){
+      for(const x of ordineAmb(ctx, medici.filter(x=>x.id!==m.id && x.stato!=="MDC" && ambAssegnabile(ctx,x,g,sl)))){
         add(x.id,g,sl.cod,false,sl.amb);
         if(haSlot(x.id,g,sl)){ ok = true; break; }
       }
@@ -514,11 +514,11 @@ export function tappaBuchi(ctx: Ctx): number {
 // ═══════════════════════════════════════════════════════════════════════════
 // FASE 2 — AMBULATORI nei giorni/fasce configurati (REGOLE.ambulatori, default
 // un ambulatorio il martedì mattina), poi CONGELATO.
-// Rotazione round-robin: l'indice di partenza è INIETTATO (ENG.AMB_ROT_START)
-// e avanzato solo LOCALMENTE. Niente più localStorage nel motore: la
-// persistenza dell'indice, calcolata dal SOLO tabellone accettato, è compito
-// della UI (vedi calcAmbRotNext in genera.ts). Questo chiude anche il bug di
-// equità per cui la rotazione avanzava nei tentativi scartati dal multi-tentativo.
+// Fra mesi decide la STORIA dei mesi salvati (ENG.STORICO_AMB, v0.3.76); il
+// cursore di rotazione INIETTATO (ENG.AMB_ROT_START, calcolato dalla UI col
+// solo tabellone accettato, vedi calcAmbRotNext in genera.ts) resta solo come
+// spareggio fra chi è pari: da solo avanzava a ogni «Genera», anche
+// rigenerando lo stesso mese, e chi saltava il giro lo perdeva.
 // ═══════════════════════════════════════════════════════════════════════════
 // Il medico m può prendere lo slot d'ambulatorio `sl` nel giorno g? Vincoli
 // DURI soltanto (l'obiettivo mensile, morbido, lo decide il chiamante). Unica
@@ -545,71 +545,105 @@ export function ambAssegnabile(ctx: Ctx, m: Medico, g: number, sl: SlotAmb): boo
   return tt.every(s=>isAmbT(s.tipo)&&s.tipo!==cod) && canAssDist(m.id,g);
 }
 
+/** Ambulatori (A/Ap, di ogni ambulatorio, manuali compresi) del medico nel mese. */
+export function cntAmbMese(ctx: Ctx, id:number): number {
+  let k=0; for(const g of ctx.giorniArr) for(const s of ctx.gt(id,g)) if(isAmbT(s.tipo)) k++;
+  return k;
+}
+/** ORDINE PER L'AMBULATORIO (v0.3.76), unico per fase, riparazioni e MDC:
+ *  prima chi ne ha meno nel mese, poi chi ne ha fatti meno nei mesi salvati
+ *  (ENG.STORICO_AMB), poi il carico del mese. Prima le riparazioni usavano il
+ *  solo carico e potevano dare il secondo ambulatorio a chi ne aveva già uno
+ *  mentre un collega restava a zero. */
+export function ordineAmb(ctx: Ctx, arr: Medico[]): Medico[] {
+  const st = ENG.STORICO_AMB;
+  const k = new Map(arr.map(m=>[m.id, cntAmbMese(ctx, m.id)]));
+  return [...arr].sort((a,b)=> (k.get(a.id)!-k.get(b.id)!) || ((st?.[a.id]??0)-(st?.[b.id]??0)) || (ctx.cnt(a.id)-ctx.cnt(b.id)));
+}
+
+// ── DISTRIBUZIONE SU TUTTO IL MESE (v0.3.76) ──────────────────────────────────
+// Prima gli slot si assegnavano uno alla volta, in ordine di data, al primo
+// libero della rotazione. Chi era libero solo nei primi giorni poteva restare a
+// zero: misurato un febbraio con 4 martedì e 4 abilitati in cui uno ne faceva
+// 2 e un altro, disponibile in 3 martedì su 4, nessuno, mentre bastava dare il
+// primo martedì a lui. Ora si guardano tutti gli slot del mese insieme
+// (abbinamento con cammini aumentanti, come un'assegnazione di posti): a ogni
+// giro chi è sotto quel livello prende uno slot in più se esiste un modo di
+// darglielo, anche spostando un collega su un altro slot che può fare. Così
+// nessuno ha due ambulatori più di un collega che poteva farne uno, quando le
+// date lo permettono. I pari merito li decide la storia dei mesi salvati
+// (ENG.STORICO_AMB), poi il cursore di rotazione. Un medico ha al più uno slot
+// per giorno qui; ciò che resta (A+Ap allo stesso medico, oltre l'obiettivo)
+// lo copre il passaggio di prima, uno slot alla volta.
 export function faseAmbulatorio(ctx: Ctx){
-  const { giorniArr, ambSlots, haSlot, gt, add, medici, ambilitati, cnt } = ctx;
+  const { giorniArr, ambSlots, haSlot, add, medici, ambilitati, cnt } = ctx;
   const n = ambilitati.length;
-  let nextIdx = n>0 ? ((ENG.AMB_ROT_START % n) + n) % n : 0;
-  let ok=true;
-  // Carico d'ambulatorio del mese: slot A/Ap (mattina e pomeriggio contano
-  // ciascuno uno), manuali compresi.
-  const cntAmbMese = (id:number) => {
-    let k=0; for(const gg of giorniArr) for(const s of gt(id,gg)) if(isAmbT(s.tipo)) k++;
-    return k;
-  };
-  for(const g of giorniArr){
-    // FASCE (v0.3.35) e PIÙ AMBULATORI (v0.3.36): ogni slot (ambulatorio,
-    // A|Ap) si tratta a sé; uno slot già coperto (manuale o automatico) si
-    // salta. Due ambulatori nella stessa fascia vanno per forza a medici
-    // diversi: un medico non può avere due A (o due Ap) nello stesso giorno.
-    for(const sl of ambSlots(g)){
-    const cod = sl.cod;
-    if(medici.some(m=>haSlot(m.id,g,sl))) continue;
+  const start = n>0 ? ((ENG.AMB_ROT_START % n) + n) % n : 0;
+  const st = ENG.STORICO_AMB;
+  const dist = (i:number) => (i-start+n)%n;
+  const prio = ambilitati.map((m,i)=>({ m, i }))
+    .sort((a,b)=> ((st?.[a.m.id]??0)-(st?.[b.m.id]??0)) || (dist(a.i)-dist(b.i)))
+    .map(x=>x.m);
+  const rango = new Map(prio.map((m,i)=>[m.id,i]));
 
-    const canAmb = (m: Medico, ignoraObiettivo=false) => {
-      // Vincolo MORBIDO: superabile nel 2° passaggio, quando l'alternativa
-      // sarebbe lasciare l'ambulatorio scoperto.
-      if(!ignoraObiettivo && m.obiettivo>0 && cnt(m.id)>=m.obiettivo) return false;
-      return ambAssegnabile(ctx, m, g, sl);
+  // Slot del mese ancora da coprire (quelli manuali sono già al loro posto).
+  const slots: { g:number; sl:SlotAmb }[] = [];
+  for(const g of giorniArr) for(const sl of ambSlots(g)) if(!medici.some(m=>haSlot(m.id,g,sl))) slots.push({ g, sl });
+
+  if(slots.length && n>0){
+    const puo = prio.map(m=>slots.map(x=> !(m.obiettivo>0 && cnt(m.id)>=m.obiettivo) && ambAssegnabile(ctx, m, x.g, x.sl)));
+    const chi: (number|null)[] = slots.map(()=>null);
+    const gia = prio.map(m=>cntAmbMese(ctx, m.id));
+    const tot = (p:number) => gia[p] + chi.reduce<number>((q,x)=>q+(x===p?1:0),0);
+    // Il medico p prende uno slot in più; `lascia` è lo slot che sta cedendo
+    // (quando un collega lo sposta), non conta per "un solo slot al giorno".
+    // Prima uno slot libero (in ordine di data), poi uno da liberare spostando
+    // chi lo tiene su un altro slot che può fare.
+    const cerca = (p:number, lascia:number, visti:Set<number>): boolean => {
+      const ammesso = (j:number) => !visti.has(j) && puo[p][j] && chi[j]!==p
+        && !slots.some((x,k)=>k!==lascia && k!==j && chi[k]===p && x.g===slots[j].g);
+      for(let j=0; j<slots.length; j++)
+        if(chi[j]===null && ammesso(j)){ chi[j] = p; return true; }
+      for(let j=0; j<slots.length; j++){
+        if(chi[j]===null || !ammesso(j)) continue;
+        visti.add(j);
+        if(cerca(chi[j]!, j, visti)){ chi[j] = p; return true; }
+      }
+      return false;
     };
+    const maxLiv = slots.length + Math.max(0, ...gia);
+    for(let liv=1; liv<=maxLiv && chi.some(x=>x===null); liv++)
+      for(let p=0; p<prio.length && chi.some(x=>x===null); p++)
+        if(tot(p) < liv) cerca(p, -1, new Set());
+    // Si inseriscono in ordine di data, ricontrollando i vincoli duri.
+    for(let j=0; j<slots.length; j++){
+      const p = chi[j]; if(p===null) continue;
+      const { g, sl } = slots[j], m = prio[p];
+      if(ambAssegnabile(ctx, m, g, sl)) add(m.id, g, sl.cod, false, sl.amb);
+    }
+  }
 
-    // La A automatica va SOLO agli abilitati: 1° passaggio rispettando
-    // l'obiettivo; 2° passaggio IGNORANDO l'obiettivo (vincolo morbido); se
-    // nessun abilitato è disponibile per vincoli DURI la fase FALLISCE e
-    // l'orchestratore rimescola le notti dei Critici con un seed nuovo.
-    // ── ORDINE DEI CANDIDATI: CARICO PRIMA, ROTAZIONE COME SPAREGGIO (v0.3.34) ─
-    // Il round-robin puro contava POSIZIONI nella lista, non ambulatori davvero
-    // fatti. Due conseguenze, entrambe misurate:
-    //   • le A MANUALI non consumano un giro — il `continue` in cima al ciclo
-    //     salta il giorno senza avanzare nextIdx — quindi chi ne ha già una
-    //     resta in coda alla pari con chi non ne ha nessuna;
-    //   • con 4 abilitati, 4 martedì e una A manuale su un abilitato, quello
-    //     prendeva SEMPRE 2 ambulatori su 4 e un altro restava a 0, per ogni
-    //     valore del cursore di rotazione.
-    // Ora la chiave primaria è il CARICO EFFETTIVO del mese (A manuali
-    // comprese); la distanza dal cursore è il solo spareggio. Quando i carichi
-    // sono pari — il caso tipico del primo giorno del mese, tutti a zero —
-    // l'ordine coincide con quello di prima: la rotazione FRA MESI è intatta,
-    // dentro il mese vince l'equità.
-    const ordine = Array.from({length:n},(_,off)=>(nextIdx+off)%n)
-      .sort((a,b)=> (cntAmbMese(ambilitati[a].id)-cntAmbMese(ambilitati[b].id))
-                 || (((a-nextIdx+n)%n)-((b-nextIdx+n)%n)));
-
-    let assegnato=false;
+  // Ciò che resta: uno slot alla volta come prima. 1° passaggio rispettando
+  // l'obiettivo, 2° ignorandolo (vincolo morbido); se nessun abilitato è
+  // disponibile per vincoli DURI la fase FALLISCE e l'orchestratore rimescola.
+  let ok = true;
+  for(const { g, sl } of slots){
+    if(medici.some(m=>haSlot(m.id,g,sl))) continue;
+    const ordine = ordineAmb(ctx, ambilitati).sort((a,b)=>
+      (cntAmbMese(ctx,a.id)-cntAmbMese(ctx,b.id)) || (rango.get(a.id)!-rango.get(b.id)!));
+    let assegnato = false;
     for(const ignoraObiettivo of [false,true]){
-      if(assegnato || n===0) break;
-      for(const idx of ordine){
-        const m=ambilitati[idx];
-        if(!canAmb(m,ignoraObiettivo)) continue;
-        add(m.id,g,cod,false,sl.amb);
-        // Le guardie di add() possono rifiutare in silenzio: verificare SEMPRE
-        // che la A sia stata davvero inserita prima di dichiarare successo.
+      if(assegnato) break;
+      for(const m of ordine){
+        if(!ignoraObiettivo && m.obiettivo>0 && cnt(m.id)>=m.obiettivo) continue;
+        if(!ambAssegnabile(ctx, m, g, sl)) continue;
+        add(m.id, g, sl.cod, false, sl.amb);
+        // Le guardie di add() possono rifiutare in silenzio: si verifica.
         if(!haSlot(m.id,g,sl)) continue;
-        nextIdx=(idx+1)%n;
-        assegnato=true; break;
+        assegnato = true; break;
       }
     }
-    if(!assegnato) ok=false;
-    }
+    if(!assegnato) ok = false;
   }
   return ok;
 }

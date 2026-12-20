@@ -1,6 +1,7 @@
 import type { Medico, TurniAll, TurniMese } from "./types";
-import { mkKey, dimOf, dowOf, isFestivo, isFestivoDopo, isSabN } from "./date";
-import { isMatt, isPom, isNot, SPEC } from "./turni";
+import { mkKey, dimOf, dowOf, isFestivo, isFestivoDopo, isSabN, isHol } from "./date";
+import { isMatt, isPom, isNot, SPEC, isAmbT, isLicenza, abilitatoQualche, slotAmbGiorno } from "./turni";
+import { getRegole } from "./regole";
 import { ENG } from "./state";
 
 // ═══════════════════════════════════════════════════════════════════════════
@@ -184,4 +185,72 @@ export function spostamentiEq(dev: Record<number,number>|undefined, ids:number[]
   const raw = ids.map(id=>spostaEq(dev?.[id], beta));
   const mu = raw.length ? raw.reduce((q,x)=>q+x,0)/raw.length : 0;
   return new Map(ids.map((id,i)=>[id, raw[i]-mu]));
+}
+
+// ═══════════════════════════════════════════════════════════════════════════
+// AMBULATORIO FRA MESI (v0.3.76)
+// ═══════════════════════════════════════════════════════════════════════════
+// Prima la rotazione fra mesi era un CURSORE salvato nel browser: avanzava a
+// ogni pressione di «Genera», anche rigenerando lo stesso mese, e chi saltava
+// il proprio giro (ferie quel giorno, notte il giorno prima) lo perdeva fino al
+// giro dopo. Misurato su 12 mesi di fila: con tre generazioni per mese un
+// abilitato è rimasto 4 mesi di fila a zero e un altro l'ha avuto tutti i 12.
+// Ora decide la STORIA: per ogni abilitato (con le Regole di oggi), quanti
+// ambulatori (A e Ap, di ogni ambulatorio, anche a mano) ha fatto in più o in
+// meno della media dei colleghi negli ultimi AMB_MESI mesi salvati. Conta solo
+// chi in quel mese era disponibile in almeno un giorno d'ambulatorio (non in
+// licenza né escluso tutto il giorno, e in squadra): chi era via non deve
+// recuperare. Rigenerare un mese non cambia più chi tocca.
+export const AMB_MESI = 12;
+
+/** Ambulatori fatti da ciascun abilitato in un mese salvato, e chi era
+ *  disponibile in almeno un giorno d'ambulatorio. */
+export function contiAmbMese(T: TurniMese, anno:number, mese:number, ids:number[]) {
+  const ambulatori = getRegole().ambulatori ?? [];
+  const nd = dimOf(anno, mese);
+  const giorni: number[] = [];
+  for(let g=1; g<=nd; g++){ const dw = dowOf(anno, mese, g); if(dw<5 && !isHol(anno, mese, g) && slotAmbGiorno(ambulatori, dw, g, nd).length) giorni.push(g); }
+  const n: Record<number, number> = {};
+  const disponibili = new Set<number>();
+  for(const id of ids){
+    let k = 0, inSquadra = false;
+    for(let g=1; g<=nd; g++){
+      const sh = T[id]?.[g]?.t || [];
+      for(const s of sh){ if(isAmbT(s.tipo)) k++; if(!SPEC.includes(s.tipo)) inSquadra = true; }
+    }
+    n[id] = k;
+    const libero = (g:number) => !(T[id]?.[g]?.t || []).some(s=>isLicenza(s.tipo) || s.tipo==="X");
+    if(inSquadra && giorni.some(libero)) disponibili.add(id);
+  }
+  return { n, disponibili };
+}
+
+/** Scostamento di ciascun abilitato dalla media dei colleghi, sommato sugli
+ *  ultimi `nMesi` mesi salvati. null senza mesi utili o senza abilitati. */
+export function calcolaStoricoAmb(turniAll: TurniAll | null | undefined, anno:number, mese:number,
+                                  medici: Medico[], nMesi:number = AMB_MESI): Record<number, number> | null {
+  if(!turniAll || nMesi<=0) return null;
+  const ambulatori = getRegole().ambulatori ?? [];
+  const ids = medici.filter(m=>abilitatoQualche(m, ambulatori)).map(m=>m.id);
+  if(ids.length<2) return null;
+  const dev: Record<number, number> = {};
+  for(const id of ids) dev[id] = 0;
+  let usati = 0;
+  for(let k=1; k<=nMesi; k++){
+    const d = new Date(anno, mese-k, 1);
+    const T = turniAll[mkKey(d.getFullYear(), d.getMonth())];
+    if(!T) continue;
+    const { n, disponibili } = contiAmbMese(T, d.getFullYear(), d.getMonth(), ids);
+    const pres = ids.filter(id=>disponibili.has(id));
+    if(pres.length<2) continue;
+    usati++;
+    const media = pres.reduce((q,id)=>q+n[id],0)/pres.length;
+    for(const id of pres) dev[id] += n[id]-media;
+  }
+  return usati ? dev : null;
+}
+
+/** Iniettato dalla UI prima di generare (come setStoricoEquita). */
+export function setStoricoAmb(turniAll: TurniAll | null | undefined, anno:number, mese:number, medici: Medico[]){
+  ENG.STORICO_AMB = calcolaStoricoAmb(turniAll, anno, mese, medici);
 }

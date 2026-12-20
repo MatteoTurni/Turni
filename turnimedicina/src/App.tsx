@@ -12,7 +12,7 @@ import { mergeStatoFestivi, rimuoviMedicoFestivi, mesiDelPiano, type StatoFestiv
 import type { StatoDesiderate } from "./engine/desiderate";
 import { REGOLE_DEFAULT, setRegole, getRegole, mergeRegole } from "./engine/regole";
 import { setPrevContext, setAmbRotStart } from "./engine/state";
-import { setStoricoFestivi, setStoricoEquita } from "./engine/storico";
+import { setStoricoFestivi, setStoricoEquita, setStoricoAmb } from "./engine/storico";
 import { completaObiettivi, calcAmbRotNext } from "./engine/genera";
 import { equilibra, type EsitoEquilibra } from "./engine/equilibra";
 import { bilancioNotti, spiegaWeekend, type EsitoProvaWeekend } from "./engine/diagnosiWeekend";
@@ -193,6 +193,7 @@ export default function App(){
         setPrevContext(turniAll,anno,mese);
         setStoricoFestivi(turniAll,anno,mese,medici,regole.rotazioneFestiviMesi);
         setStoricoEquita(turniAll,anno,mese,medici,regole.equitaNottiMesi,regole.equitaWeekendMesi);
+        setStoricoAmb(turniAll,anno,mese,medici);
         const rotStart = loadAmbRot().nextIdx;
         setAmbRotStart(rotStart);
         // GENERAZIONE PARALLELA (v0.3.9): pool di Web Worker, ognuno con la
@@ -254,6 +255,7 @@ export default function App(){
         setPrevContext(turniAll,anno,mese);
         setStoricoFestivi(turniAll,anno,mese,medici,regole.rotazioneFestiviMesi);
         setStoricoEquita(turniAll,anno,mese,medici,regole.equitaNottiMesi,regole.equitaWeekendMesi);
+        setStoricoAmb(turniAll,anno,mese,medici);
         const r = completaObiettivi(anno,mese,nd,medici,turni);
         setTurni(r.turni);
         const pg = aggiornaPrimoGennaio(r.turni);
@@ -281,6 +283,7 @@ export default function App(){
         setPrevContext(turniAll,anno,mese);
         setStoricoFestivi(turniAll,anno,mese,medici,regole.rotazioneFestiviMesi);
         setStoricoEquita(turniAll,anno,mese,medici,regole.equitaNottiMesi,regole.equitaWeekendMesi);
+        setStoricoAmb(turniAll,anno,mese,medici);
         const prima = turni;
         const e = equilibra(anno,mese,nd,medici,turni,{ traGiorni:true });
         if(e.scambiNotti+e.scambiMP===0){ showMsg("Il tabellone è già equilibrato: nessuno scambio possibile senza peggiorare altro."); }

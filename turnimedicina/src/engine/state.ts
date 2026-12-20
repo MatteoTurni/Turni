@@ -59,6 +59,12 @@ export const ENG = {
   // notti e quanti weekend liberi in più o in meno dei colleghi nei mesi
   // precedenti (vedi storico.ts). Iniettato dalla UI; null = nessuna memoria.
   STORICO_EQ: null as null | { notti: Record<number, number>; wk: Record<number, number> },
+
+  // AMBULATORIO FRA MESI (v0.3.76): per abilitato, quanti ambulatori in più o
+  // in meno dei colleghi nei mesi salvati precedenti (vedi storico.ts). Chi ne
+  // ha fatti meno li riceve per primo. Iniettato dalla UI; null = nessuna
+  // memoria (resta il solo cursore di rotazione AMB_ROT_START).
+  STORICO_AMB: null as null | Record<number, number>,
 };
 
 export function setPrevContext(turniAll: TurniAll | null | undefined, anno: number, mese: number){
