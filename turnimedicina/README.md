@@ -1,4 +1,48 @@
-# TurniMedicina 0.3.76
+# TurniMedicina 0.3.78
+
+## Novità 0.3.78 — più continuità di mattina, soprattutto da domenica a lunedì
+
+Chi fa la mattina oggi dovrebbe, se possibile, averla fatta anche ieri. Questa
+continuità si perdeva quasi solo fra domenica e lunedì: pesava poco nel
+punteggio, e il passaggio pomeriggio→mattina valeva come mezza continuità.
+
+Cambiano solo i pesi del punteggio, nessuna regola: continuità 8 → 80 (e
+pomeriggio→mattina non vale più), con notti, weekend liberi fra i mesi, giorni
+isolati, equilibrio mattine/pomeriggi e varietà dei festivi alzati insieme per
+non perdere equità.
+
+Quattro mesi reali (agosto–novembre 2026), 32 generazioni per versione, dopo ②:
+
+| | Prima | Dopo |
+|---|---|---|
+| Lunedì con continuità domenica→lunedì | 38% | 66% |
+| Tutti i giorni | 74% | 82% |
+
+Violazioni, turni scoperti, weekend liberi, ambulatori e obiettivi invariati;
+notti, carico weekend e giorni isolati entro la variabilità.
+
+40 squadre inventate per 12 mesi: il lunedì migliora in tutte (36% → 65%).
+Differenza fra MR a fine anno: notti 2,1 → 1,9, weekend liberi 3,0 → 2,6, carico
+weekend 3,9 → 4,4 punti (non distinguibile dal caso). Costi: corse di 7 giorni
+11 → 13 all'anno per tutta la squadra (il massimo resta rispettato), rientri
+pomeriggio→mattina 200 → 209, giorni isolati del medico che ne ha di più 13 → 16.
+
+## Novità 0.3.77 — la diagnosi non dà più per impossibile ciò che non lo è
+
+Solo testi: la generazione non cambia. Confrontata con un modello esatto su mesi
+difficili, la diagnosi affermava cose non vere:
+
+- **Bilancio del mese**: annunciava «circa N turni resteranno scoperti». Un
+  agosto con 6 turni mancanti negli obiettivi si copre lasciandone uno solo,
+  perché una notte può superare l'obiettivo di 1. Ora dice che qualche turno
+  *può* restare scoperto e consiglia di alzare qualche obiettivo.
+- **Causa probabile**: quando nessun vincolo da solo spiega il buco consigliava
+  di alleggerire i turni manuali, anche in mesi copribili per intero senza
+  toccarli. L'analisi guarda solo i giorni attorno al buco: ora lo dice, e
+  consiglia di rigenerare prima di toccare i turni manuali.
+- **Mai coperte**: «quasi certamente incompatibili» era falso per 10 celle su
+  14. Restano segnalate come i giorni più difficili; le impossibilità
+  dimostrate sono solo quelle «certificate».
 
 ## Novità 0.3.76 — ambulatorio distribuito in modo equo, nel mese e fra i mesi
 

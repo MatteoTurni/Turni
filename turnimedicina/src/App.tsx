@@ -729,7 +729,7 @@ export default function App(){
               <div style={{padding:"0 12px 10px",borderTop:"1px solid #e2e8f0"}}>
                 {diagStat.bilancio && (
                   <div style={{marginTop:"8px"}}>
-                    <div style={{color:"#be123c",fontWeight:700,fontSize:"10px",marginBottom:"4px"}}>&#9650; BILANCIO DEL MESE — gli obiettivi non bastano a coprire il fabbisogno</div>
+                    <div style={{color:"#be123c",fontWeight:700,fontSize:"10px",marginBottom:"4px"}}>&#9650; BILANCIO DEL MESE — gli obiettivi sono sotto il fabbisogno</div>
                     <div style={{color:"#be123c",margin:"3px 0"}}>&#8226; {diagStat.bilancio.motivo}</div>
                   </div>
                 )}
@@ -743,7 +743,7 @@ export default function App(){
                 )}
                 {maiByG.size>0 && (
                   <div style={{marginTop:"8px"}}>
-                    <div style={{color:"#b45309",fontWeight:700,fontSize:"10px",marginBottom:"4px"}}>&#9888; MAI COPERTE — scoperte in TUTTI i {diagGen?.tentativi} tentativi: quasi certamente incompatibili con gli altri vincoli (assenze e turni dei giorni vicini)</div>
+                    <div style={{color:"#b45309",fontWeight:700,fontSize:"10px",marginBottom:"4px"}}>&#9888; MAI COPERTE — scoperte in TUTTI i {diagGen?.tentativi} tentativi: sono i giorni più difficili, ma non è detto che siano impossibili. Le impossibilità dimostrate sono solo quelle «certificate»</div>
                     {[...maiByG.entries()].sort((x,y)=>x[0]-y[0]).map(([g,fl])=>
                       <div key={g} style={{color:"#92400e",margin:"3px 0"}}>&#8226; {gLbl(g)}: {fl.join(" · ")}</div>)}
                   </div>

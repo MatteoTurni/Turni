@@ -187,13 +187,15 @@ export function diagnosiStatica(
   // Il motore non assegna turni automatici oltre l'obiettivo mensile (al più
   // +1 per una notte, che vale 2). Se gli obiettivi sommati — al netto di
   // assenze e turni PS — non arrivano al fabbisogno, una parte delle celle
-  // resterà scoperta qualunque cosa faccia la generazione: è la causa più
-  // comune dei buchi nei mesi di ferie, e prima la diagnosi non la nominava
-  // (la sonda causale degli obiettivi spesso non faceva in tempo a partire).
+  // può restare scoperta: è la causa più comune dei buchi nei mesi di ferie, e
+  // prima la diagnosi non la nominava (la sonda causale degli obiettivi spesso
+  // non faceva in tempo a partire). QUANTE celle non si può dire (v0.3.77): il
+  // testo annunciava «circa N turni resteranno scoperti», ma col +1 delle notti
+  // un agosto a −6 si copre lasciando una sola cella (modello esatto).
   // Stessi numeri D/F del riquadro "Bilancio mese".
   const b = calcolaBilancio(anno, mese, ndim, medici, turni, REG);
   const bilancio: AvvisoBilancio | undefined = b.ok ? undefined : { servono:b.f, disponibili:b.d, motivo:
-    `Servono ${b.f} turni (notti \u00D72), gli obiettivi dei medici al netto di assenze e PS ne coprono ${b.d}: ne mancano ${b.f-b.d}. Il motore non supera gli obiettivi (salvo +1 per una notte): senza alzarli, circa ${b.f-b.d} turni resteranno scoperti.` };
+    `Servono ${b.f} turni (notti \u00D72), gli obiettivi dei medici al netto di assenze e PS ne coprono ${b.d}: ne manca${b.f-b.d===1?"":"no"} ${b.f-b.d}. Il motore non supera gli obiettivi, salvo di 1 con una notte: qualche turno può restare scoperto, di solito meno di quanti ne mancano. Per coprirli tutti conviene alzare qualche obiettivo.` };
 
   return { celle, giorni, mese: mesi, ...(bilancio ? { bilancio } : {}) };
 }

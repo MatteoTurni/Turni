@@ -438,7 +438,10 @@ export function diagnosiCausale(
           parti.push(`vincolo determinante: ${vincoli.map(k => ETI[k]).join("; ")}`);
         for (const k of vincoli) dettagli.push(HINT[k]);
       } else if (esito === "combinazione") {
-        parti.push("nessun vincolo da solo spiega il buco: solo rilassandone pi\u00F9 d'uno insieme la finestra si copre \u2014 giorni al limite, valuta di alleggerire i turni manuali");
+        // La sonda tiene FERMO tutto il resto del mese (v0.3.77): prima il testo
+        // consigliava di alleggerire i turni manuali anche in mesi copribili per
+        // intero senza toccarli, spostando turni in altri giorni.
+        parti.push("nessun vincolo da solo spiega il buco. L'analisi guarda solo questi giorni e tiene fermo il resto del mese: spostando turni in altri giorni potrebbero coprirsi. Prima di toccare i turni manuali, prova a rigenerare");
       } else if (esito === "indeterminato") {
         parti.push(bilancioNeg
           ? "la finestra non si copre cos\u00EC com'\u00E8 e l'analisi non si \u00E8 conclusa nel tempo disponibile; la causa pi\u00F9 probabile \u00E8 il bilancio negativo del mese (gli obiettivi dei medici non bastano: vedi sopra)"
