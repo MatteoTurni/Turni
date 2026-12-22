@@ -1,4 +1,21 @@
-# TurniMedicina 0.3.76
+# TurniMedicina 0.3.77
+
+## Novità 0.3.77 — la diagnosi non dà più per impossibile ciò che non lo è
+
+Solo testi: la generazione non cambia. Confrontata con un modello esatto su mesi
+difficili, la diagnosi affermava cose non vere:
+
+- **Bilancio del mese**: annunciava «circa N turni resteranno scoperti». Un
+  agosto con 6 turni mancanti negli obiettivi si copre lasciandone uno solo,
+  perché una notte può superare l'obiettivo di 1. Ora dice che qualche turno
+  *può* restare scoperto e consiglia di alzare qualche obiettivo.
+- **Causa probabile**: quando nessun vincolo da solo spiega il buco consigliava
+  di alleggerire i turni manuali, anche in mesi copribili per intero senza
+  toccarli. L'analisi guarda solo i giorni attorno al buco: ora lo dice, e
+  consiglia di rigenerare prima di toccare i turni manuali.
+- **Mai coperte**: «quasi certamente incompatibili» era falso per 10 celle su
+  14. Restano segnalate come i giorni più difficili; le impossibilità
+  dimostrate sono solo quelle «certificate».
 
 ## Novità 0.3.76 — ambulatorio distribuito in modo equo, nel mese e fra i mesi
 

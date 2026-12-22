@@ -152,6 +152,9 @@ describe("diagnosi", () => {
     const d = diagnosiStatica(2026, 5, 30, squadra15(), {});
     expect(d.bilancio).toBeDefined();
     expect(d.bilancio!.servono).toBeGreaterThan(d.bilancio!.disponibili);
+    // v0.3.77: quanti turni restino scoperti non si sa, e non lo si annuncia
+    expect(d.bilancio!.motivo).not.toMatch(/resteranno scoperti/);
+    expect(d.bilancio!.motivo).toContain("può restare scoperto");
     const ok = diagnosiStatica(2026, 5, 30, squadra15().map(m => ({ ...m, obiettivo: m.stato === "MPS" ? 0 : 25 })), {});
     expect(ok.bilancio).toBeUndefined();
   });
