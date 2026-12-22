@@ -115,7 +115,7 @@ export function setStoricoFestivi(turniAll: TurniAll | null | undefined, anno:nu
 //    (stesso tetto): chi ne ha avuti di più li riceve per ultimo. È dentro il
 //    soft: quanti weekend liberi mancano in tutto e il carico weekend, che
 //    vengono prima, non cambiano.
-export const EQ_MESI = { betaNotti: 0.8, betaWk: 0.8, max: 0.4, pesoWk: 25 };
+export const EQ_MESI = { betaNotti: 0.8, betaWk: 0.8, max: 0.4, pesoWk: 100 };   // pesoWk 25→100 in v0.3.78, insieme a PESI.cont
 export interface StoricoEq { notti: Record<number, number>; wk: Record<number, number> }
 
 /** Notti e weekend liberi di ciascun medico in un mese salvato, e chi ha lavorato. */

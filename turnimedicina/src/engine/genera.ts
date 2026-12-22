@@ -445,8 +445,8 @@ function generaConUltimaChanceImpl(anno:number, mese:number, ndim:number, medici
 // Valuta un tabellone con la validazione STRETTA. Punteggio GERARCHICO:
 // buchi di copertura (1000) > violazioni di regola (500) > deficit weekend
 // liberi (10) > avvisi minori (1). A parità di duro decide il SOFT (equità:
-// scarto carico weekend ×200, varianza notti ×100, carichi ×10, wk liberi ×5,
-// −2 per wk libero extra, strisce di mattine ×8).
+// scarto carico weekend, notti, carichi, weekend liberi, continuità…: i pesi
+// sono in PESI).
 /** Pesi del punteggio SOFT — tarabili senza ricompilare la logica.
  *  iso (v0.3.28): giorni di lavoro ISOLATI (libero-lavoro-libero, notte
  *  esclusa) — il frammento che più spezza il ritmo di un tabellone.
@@ -462,8 +462,14 @@ function generaConUltimaChanceImpl(anno:number, mese:number, ndim:number, medici
  *  festVar (v0.3.55): coppie di turni festivi dello STESSO tipo fatti dallo
  *  stesso medico (vedi varietaFestivi). Peso 20 scelto misurando 10/20/40 sul
  *  novembre reale: 20 dimezza le ripetizioni senza toccare il resto, 40 non
- *  migliora la varietà e peggiora l'equilibrio mattine/pomeriggi. */
-export const PESI = { notti:100, wkScarto:60, carichi:10, wkLib:5, wkExtra:2, strisce:8, sforo:40, iso:10, quickPM:0, cont:8, mp:10, festVar:20 };
+ *  migliora la varietà e peggiora l'equilibrio mattine/pomeriggi.
+ *  cont (v0.3.78): da 8 a 80. La continuità mattina→mattina si perdeva quasi
+ *  solo da domenica a lunedì. Alzare il solo cont faceva crescere a fine anno
+ *  la differenza di notti fra gli MR: salgono insieme notti (100→300), iso
+ *  (10→25), mp (10→25), festVar (20→50) e EQ_MESI.pesoWk (25→100). Sono da
+ *  tarare INSIEME. Misurato su 4 mesi reali: lunedì 38%→66%, equità del mese
+ *  invariata; 40 squadre per un anno: lunedì 36%→65%. */
+export const PESI = { notti:300, wkScarto:60, carichi:10, wkLib:5, wkExtra:2, strisce:8, sforo:40, iso:25, quickPM:0, cont:80, mp:25, festVar:50 };
 
 /** Ordine di preferenza fra tabelloni: duro, poi scarto weekend, poi soft.
  *  Lo stesso metro usato da registra(), prova() e generaParallelo. */
@@ -653,9 +659,10 @@ export function misuraTabellone(anno:number, mese:number, ndim:number, medici:Me
   // frammentati. Attivo solo con la catena accesa (BLOCCO_M>0): con
   // blocchiMattina=0 il punteggio resta byte per byte quello storico.
   // Continuità nei giorni senza ML (v0.3.40): solo con la regola accesa.
-  // Un passaggio senza continuità pesa 1, uno solo pomeriggio→mattina 0,5.
+  // Un passaggio senza mattina→mattina pesa 1, anche se c'è pomeriggio→mattina
+  // (fino alla 0.3.77 quello pesava 0,5).
   let contPen = 0;
-  if(c.BLOCCO_M>0){ const cs = continuitaScoperti(c); contPen = cs.nessuna + 0.5*cs.minima; }
+  if(c.BLOCCO_M>0){ const cs = continuitaScoperti(c); contPen = cs.nessuna + cs.minima; }
   let strisceM = 0;
   if(c.BLOCCO_M>0){
     for(const m2 of c.att){
