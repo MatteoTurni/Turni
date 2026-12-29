@@ -1,4 +1,17 @@
-# TurniMedicina 0.3.78
+# TurniMedicina 0.3.79
+
+## Novità 0.3.79 — Excel: turni del mese o consuntivo
+
+Il pulsante **Excel** chiede quale foglio scaricare:
+
+- **Turni del mese**: il foglio di sempre, identico (`turni_novembre_2026.xlsx`);
+- **Consuntivo**: lo stesso foglio con la scritta **CONSUNTIVO** in alto a
+  destra (`consuntivo_novembre_2026.xlsx`), da usare a fine mese dopo aver
+  corretto il calendario con i turni effettivamente svolti.
+
+La scelta si fa ogni volta e non resta salvata. L'app tiene un solo calendario
+per mese: per conservare anche i turni previsti, scaricare «Turni del mese»
+prima di correggere.
 
 ## Novità 0.3.78 — più continuità di mattina, soprattutto da domenica a lunedì
 

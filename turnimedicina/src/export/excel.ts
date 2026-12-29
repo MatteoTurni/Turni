@@ -24,7 +24,9 @@ const DL_IT = ["L", "M", "M", "G", "V", "S", "D"];
 // Costruisce il workbook (separato dal download per poterlo testare in Node).
 // v0.3.72: con `primoGennaio` (i turni del mese di gennaio) il foglio di dicembre
 // ha una colonna in più dopo il 31: il 1° gennaio, festivo.
-export function costruisciWorkbook(anno: number, mese: number, nd: number, medici: Medico[], turni: TurniMese, primoGennaio?: TurniMese): ExcelJS.Workbook {
+// v0.3.79: con `consuntivo` lo stesso foglio porta la scritta CONSUNTIVO in alto
+// a destra (riga della sigla del reparto): sono i turni effettivamente svolti.
+export function costruisciWorkbook(anno: number, mese: number, nd: number, medici: Medico[], turni: TurniMese, primoGennaio?: TurniMese, consuntivo = false): ExcelJS.Workbook {
   const wb = new ExcelJS.Workbook();
   const extra = mese === 11 && !!primoGennaio;
   const nc = nd + (extra ? 1 : 0);                                // colonne-giorno
@@ -62,6 +64,13 @@ export function costruisciWorkbook(anno: number, mese: number, nd: number, medic
   const med = ws.getCell(6, 1);
   med.value = rep.siglaExcel;
   med.font = { name: "Arial", size: 12, bold: true };
+  if (consuntivo) {
+    ws.mergeCells(6, nc - 5, 6, nc + 1);          // ultime 7 colonne: allineata al bordo destro
+    const cons = ws.getCell(6, nc - 5);
+    cons.value = "CONSUNTIVO";
+    cons.font = { name: "Arial", size: 12, bold: true };
+    cons.alignment = { horizontal: "right" };       // in basso, come la sigla
+  }
 
   const R_NUM = 7, R_DOW = 8, FIRST_MED = 9;
   ws.getCell(R_NUM, 1).value = anno;
@@ -196,14 +205,18 @@ function colLetter(n: number): string {
   return s;
 }
 
-export async function esportaExcel(anno: number, mese: number, nd: number, medici: Medico[], turni: TurniMese, primoGennaio?: TurniMese): Promise<void> {
-  const wb = costruisciWorkbook(anno, mese, nd, medici, turni, primoGennaio);
+/** Nome del file scaricato: "turni_novembre_2026.xlsx" o "consuntivo_novembre_2026.xlsx". */
+export const nomeFileExcel = (anno: number, mese: number, consuntivo = false) =>
+  `${consuntivo ? "consuntivo" : "turni"}_${MESI[mese].toLowerCase()}_${anno}.xlsx`;
+
+export async function esportaExcel(anno: number, mese: number, nd: number, medici: Medico[], turni: TurniMese, primoGennaio?: TurniMese, consuntivo = false): Promise<void> {
+  const wb = costruisciWorkbook(anno, mese, nd, medici, turni, primoGennaio, consuntivo);
   const buf = await wb.xlsx.writeBuffer();
   const blob = new Blob([buf], { type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" });
   const url = URL.createObjectURL(blob);
   const a = document.createElement("a");
   a.href = url;
-  a.download = `turni_${MESI[mese].toLowerCase()}_${anno}.xlsx`;
+  a.download = nomeFileExcel(anno, mese, consuntivo);
   document.body.appendChild(a);
   a.click();
   document.body.removeChild(a);
