@@ -293,11 +293,22 @@ export default function App(){
     },50);
   };
 
-  const handlePrint = async () => {
+  // Il pulsante Excel chiede quale foglio (v0.3.79): lo stesso calendario, con o
+  // senza la scritta CONSUNTIVO. Si sceglie ogni volta, niente resta acceso.
+  const [menuExcel, setMenuExcel] = useState(false);
+  useEffect(()=>{
+    if(!menuExcel) return;
+    const chiudi = () => setMenuExcel(false);
+    const esc = (e: KeyboardEvent) => { if(e.key==="Escape") chiudi(); };
+    // Il clic che apre il menu sta ancora risalendo la pagina: si ascolta dal prossimo.
+    const t = setTimeout(()=>window.addEventListener("click", chiudi), 0); window.addEventListener("keydown", esc);
+    return () => { clearTimeout(t); window.removeEventListener("click", chiudi); window.removeEventListener("keydown", esc); };
+  },[menuExcel]);
+  const handlePrint = async (consuntivo: boolean) => {
     setPrinting(true);
     try {
-      esportaExcel(anno, mese, nd, medici, turni, conPG ? gennaio : undefined);
-      showMsg("✓ Excel scaricato!");
+      await esportaExcel(anno, mese, nd, medici, turni, conPG ? gennaio : undefined, consuntivo);
+      showMsg(consuntivo ? "✓ Consuntivo scaricato!" : "✓ Excel scaricato!");
     } catch(e) {
       showMsg("Errore Excel: " + (e as Error).message, "err");
     }
@@ -554,7 +565,7 @@ export default function App(){
             </label>}
         </div>
 
-        <div style={{display:"flex",gap:"6px",flexWrap:"wrap",alignItems:"center"}}>
+        <div style={{display:"flex",gap:"6px",flexWrap:"wrap",alignItems:"center",position:"relative"}}>
           {!editabile &&
             <span title="Stai consultando il tabellone pubblicato. Per modificare, apri il link con #modifica in fondo."
               style={{background:"#fef3c7",color:"#92400e",border:"1px solid #b45309",borderRadius:"6px",
@@ -569,7 +580,7 @@ export default function App(){
               if(conPG) setTurniAll(prev=>({ ...prev, [keyGen]: togliPrimoGennaio(prev[keyGen]) }));
               showMsg(conPG ? "Turni app rimossi, anche quelli del 1° gennaio." : "Turni app rimossi."); }, false],
             ["x",confMan?"Conferma ✕":"Rimuovi Man",confMan?"#dc2626":"#fecdd3", rimuoviManuali, false],
-            ["⎙","Excel", printing?"#e2e8f0":"#047857", handlePrint, printing],
+            ["⎙","Excel", printing?"#e2e8f0":"#047857", ()=>setMenuExcel(o=>!o), printing],
           ] as [string,string,string,()=>void,boolean][])
             .filter(([,lb])=> tab!=="festivi" && tab!=="desiderate" && (editabile || lb==="Excel"))
             .map(([ic,lb,cl,fn,ds])=>(
@@ -577,6 +588,15 @@ export default function App(){
               <span>{ic}</span><span>{lb}</span>
             </button>
           ))}
+          {menuExcel && tab!=="festivi" && tab!=="desiderate" &&
+            <div role="menu" aria-label="Quale foglio Excel" style={{position:"absolute",right:0,top:"calc(100% + 6px)",zIndex:60,background:"#ffffff",border:"1px solid #cbd5e1",borderRadius:"8px",boxShadow:"0 6px 20px #0f172a33",padding:"5px",display:"flex",flexDirection:"column",gap:"2px",minWidth:"250px"}}>
+              {([[false,"Turni del mese","il foglio di sempre"],[true,"Consuntivo","con la scritta CONSUNTIVO in alto a destra"]] as [boolean,string,string][]).map(([cons,lb,sotto])=>(
+                <button key={lb} role="menuitem" onClick={()=>handlePrint(cons)} style={{background:"transparent",border:"none",borderRadius:"6px",padding:"9px 10px",cursor:"pointer",textAlign:"left",fontFamily:"monospace"}}>
+                  <div style={{fontSize:"12px",fontWeight:700,color:"#0f172a"}}>{lb}</div>
+                  <div style={{fontSize:"10px",color:"#64748b",marginTop:"2px"}}>{sotto}</div>
+                </button>
+              ))}
+            </div>}
         </div>
 
         {/* NAVIGAZIONE (v0.3.60): le due sezioni di tutti i giorni in evidenza
